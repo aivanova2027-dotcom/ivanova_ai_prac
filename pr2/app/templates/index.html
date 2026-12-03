@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Детекція обʼєктів</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 56rem; margin: 3rem auto; padding: 0 1rem; color: #202124; }
+    form { display: flex; gap: 1rem; align-items: center; margin: 1.5rem 0; flex-wrap: wrap; }
+    button { padding: .6rem 1rem; font-size: 1rem; cursor: pointer; }
+    button:disabled { cursor: wait; }
+    #result { margin-top: 1.5rem; }
+    .summary { font-size: 1.1rem; margin-bottom: 1rem; }
+    .error { color: #b00020; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: .55rem; border-bottom: 1px solid #ddd; text-align: left; }
+    code { white-space: nowrap; }
+    label { display: flex; gap: .5rem; align-items: center; }
+  </style>
+</head>
+<body>
+  <h1>Детекція обʼєктів</h1>
+
+  <form id="detect-form">
+    <input id="image" type="file" name="image" accept="image/*" required>
+    <label for="confidence">Поріг упевненості: <output id="confidence-value">0.25</output></label>
+    <input id="confidence" name="confidence" type="range" min="0" max="1" step="0.05" value="0.25">
+    <button id="submit" type="submit">Знайти обʼєкти</button>
+  </form>
+
+  <section id="result" aria-live="polite"></section>
+
+  <script>
+    const form = document.getElementById('detect-form');
+    const result = document.getElementById('result');
+    const confidence = document.getElementById('confidence');
+    const confidenceValue = document.getElementById('confidence-value');
+    const submit = document.getElementById('submit');
+
+    confidence.addEventListener('input', () => {
+      confidenceValue.value = Number(confidence.value).toFixed(2);
+    });
+
+    function showResults(payload) {
+      result.replaceChildren();
+      const summary = document.createElement('p');
+      summary.className = 'summary';
+      summary.textContent = `Знайдено обʼєктів: ${payload.count} · Час inference: ${payload.inference_time_ms} мс · Розмір: ${payload.image.width} × ${payload.image.height} px`;
+      result.append(summary);
+
+      if (!payload.objects.length) {
+        const empty = document.createElement('p');
+        empty.textContent = 'Обʼєктів із таким порогом упевненості не знайдено.';
+        result.append(empty);
+        return;
+      }
+
+      const table = document.createElement('table');
+      const header = document.createElement('tr');
+      ['Клас', 'Confidence', 'Рамка (x1, y1, x2, y2), px'].forEach((label) => {
+        const th = document.createElement('th');
+        th.textContent = label;
+        header.append(th);
+      });
+      const thead = document.createElement('thead');
+      thead.append(header);
+      const tbody = document.createElement('tbody');
+
+      payload.objects.forEach((object) => {
+        const row = document.createElement('tr');
+        const classCell = document.createElement('td');
+        classCell.textContent = object.class;
+        const confidenceCell = document.createElement('td');
+        confidenceCell.textContent = `${(object.confidence * 100).toFixed(1)}%`;
+        const boxCell = document.createElement('td');
+        const box = object.box;
+        boxCell.textContent = `(${box.x1}, ${box.y1}, ${box.x2}, ${box.y2})`;
+        row.append(classCell, confidenceCell, boxCell);
+        tbody.append(row);
+      });
+
+      table.append(thead, tbody);
+      result.append(table);
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const file = document.getElementById('image').files[0];
+      if (!file) return;
+
+      const data = new FormData();
+      data.append('image', file);
+      data.append('confidence', confidence.value);
+      result.className = '';
+      result.textContent = 'Обробка…';
+      submit.disabled = true;
+
+      try {
+        const response = await fetch('/api/detect', { method: 'POST', body: data });
+        const payload = await response.json();
+        if (!response.ok) {
+          result.className = 'error';
+          result.textContent = `Помилка: ${payload.detail || response.statusText}`;
+          return;
+        }
+        showResults(payload);
+      } catch (error) {
+        result.className = 'error';
+        result.textContent = 'Не вдалося звернутися до сервера.';
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
