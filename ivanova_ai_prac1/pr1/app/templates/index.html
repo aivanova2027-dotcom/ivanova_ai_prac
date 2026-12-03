@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Погода</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1f2933;
+      --muted: #667085;
+      --accent: #0f766e;
+      --accent-dark: #115e59;
+      --surface: rgba(255, 255, 255, .9);
+      --line: #d8e3e1;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 2rem 1rem;
+      display: grid;
+      place-items: center;
+      font-family: Georgia, 'Times New Roman', serif;
+      color: var(--ink);
+      background: linear-gradient(145deg, #dcefeb 0%, #f7f4e9 55%, #f0d7b5 100%);
+    }
+
+    main {
+      width: min(100%, 36rem);
+      padding: clamp(1.5rem, 5vw, 3rem);
+      border: 1px solid rgba(255, 255, 255, .8);
+      border-radius: 1.25rem;
+      background: var(--surface);
+      box-shadow: 0 1.5rem 4rem rgba(37, 67, 67, .16);
+      backdrop-filter: blur(12px);
+    }
+
+    .eyebrow {
+      margin: 0 0 .75rem;
+      color: var(--accent);
+      font: 700 .75rem/1.2 system-ui, sans-serif;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.4rem, 9vw, 4.5rem);
+      line-height: .95;
+      letter-spacing: -.04em;
+    }
+
+    .intro {
+      max-width: 27rem;
+      margin: 1rem 0 2rem;
+      color: var(--muted);
+      font: 1rem/1.6 system-ui, sans-serif;
+    }
+
+    form { display: flex; gap: .65rem; margin: 0; }
+
+    input {
+      min-width: 0;
+      flex: 1;
+      padding: .85rem 1rem;
+      border: 1px solid var(--line);
+      border-radius: .7rem;
+      background: #fff;
+      color: var(--ink);
+      font: 1rem system-ui, sans-serif;
+      outline: none;
+    }
+
+    input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(15, 118, 110, .14); }
+
+    button {
+      padding: .85rem 1.2rem;
+      border: 0;
+      border-radius: .7rem;
+      background: var(--accent);
+      color: white;
+      font: 700 .95rem system-ui, sans-serif;
+      cursor: pointer;
+      transition: background .2s, transform .2s;
+    }
+
+    button:hover { background: var(--accent-dark); transform: translateY(-1px); }
+    button:disabled { cursor: wait; opacity: .7; transform: none; }
+
+    #result { min-height: 7rem; margin-top: 1.5rem; }
+
+    .weather, .error, .loading {
+      padding: 1rem 1.1rem;
+      border-radius: .85rem;
+      font-family: system-ui, sans-serif;
+    }
+
+    .weather { border: 1px solid #b9ded8; background: #effaf7; }
+    .weather strong { display: block; margin-bottom: .55rem; font: 700 1.25rem Georgia, serif; }
+    .weather span { color: var(--muted); }
+    .error { border: 1px solid #edc4b9; background: #fff5f1; color: #a23b27; }
+    .loading { color: var(--muted); background: #f5f7f6; }
+
+    @media (max-width: 30rem) {
+      form { flex-direction: column; }
+      button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">Open-Meteo · прогноз зараз</p>
+    <h1>Погода поруч</h1>
+    <p class="intro">Введіть місто, щоб дізнатися температуру та швидкість вітру просто зараз.</p>
+
+    <form id="weather-form">
+      <input id="city" name="city" placeholder="Наприклад, Київ" autocomplete="off" required>
+      <button type="submit">Показати</button>
+    </form>
+
+    <div id="result" aria-live="polite"></div>
+  </main>
+
+  <script>
+    // Сторінка звертається до власного ендпоінта застосунку, а не до
+    // зовнішнього API напряму. Як показувати результат і як формулювати
+    // повідомлення про помилку — на ваш розсуд.
+    const form = document.getElementById('weather-form');
+    const result = document.getElementById('result');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const city = document.getElementById('city').value.trim();
+      result.className = '';
+      result.className = 'loading';
+      result.textContent = 'Шукаю погоду…';
+      form.querySelector('button').disabled = true;
+
+      try {
+        const response = await fetch('/api/weather?city=' + encodeURIComponent(city));
+        const data = await response.json();
+
+        if (!response.ok) {
+          result.className = 'error';
+          result.textContent = data.detail || 'Не вдалося отримати прогноз.';
+          return;
+        }
+
+        result.className = 'weather';
+        result.replaceChildren();
+        const location = document.createElement('strong');
+        location.textContent = `${data.city}, ${data.country}`;
+        const details = document.createElement('span');
+        details.textContent = `Температура: ${data.temperature} ${data.temperature_unit}`;
+        details.append(document.createElement('br'));
+        details.append(`Вітер: ${data.wind_speed} ${data.wind_speed_unit}`);
+        result.append(location, details);
+      } catch (error) {
+        result.className = 'error';
+        result.textContent = 'Не вдалося звернутися до сервера.';
+      } finally {
+        form.querySelector('button').disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
