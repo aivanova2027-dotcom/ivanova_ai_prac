@@ -38,8 +38,8 @@ python scripts/run.py
 
 ## Деплой на Render
 
-1. Проєкт знаходиться в `pr13` репозиторію з практичними роботами. У Render створіть **New → Web Service**, під'єднайте цей репозиторій і потрібну гілку.
-2. Встановіть **Root Directory** `pr13`, **Runtime: Python 3** (версія береться з `runtime.txt`), **Build Command** `pip install -r requirements.txt` і **Start Command** `uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1`.
+1. Проєкт знаходиться в `individual-project-ai-faq-assistant` у репозиторії. У Render створіть **New → Web Service**, під'єднайте цей репозиторій і потрібну гілку.
+2. Встановіть **Root Directory** `individual-project-ai-faq-assistant`, **Runtime: Python 3** (версія береться з `runtime.txt`), **Build Command** `pip install -r requirements.txt` і **Start Command** `uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1`.
 3. У **Health Check Path** задайте `/health`.
 4. У **Environment Variables** додайте `APP_ENV=production`, `AI_PROVIDER=mock` для початкової перевірки, `AI_ENABLED=true`, унікальний `DEMO_TOKEN`, `DATA_DIR=./data`, `CORS_ORIGINS` з точною адресою сервісу та `PROMPT_VERSION=v1.1`. За потреби задайте `APP_COMMIT` або використайте автоматичне значення `RENDER_GIT_COMMIT`.
 5. Для реального AI спершу налаштуйте ліміт витрат у провайдера, створіть окремий ключ для production і додайте `AI_PROVIDER=openai` або `AI_PROVIDER=gemini`, `LLM_API_KEY` та відповідну модель у Render Secrets. Ніколи не додавайте ключ у GitHub чи логи.

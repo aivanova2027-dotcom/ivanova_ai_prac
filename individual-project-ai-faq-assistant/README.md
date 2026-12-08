@@ -23,13 +23,13 @@
 
 ## Перевірка чистого клону (Windows PowerShell)
 
-Застосунок розміщений у папці `pr13` репозиторію з практичними роботами. Клонуйте репозиторій і перейдіть до цієї папки:
+Це індивідуальний проєкт у папці `individual-project-ai-faq-assistant` репозиторію. Клонуйте репозиторій і перейдіть до папки проєкту:
 
 ```powershell
 $repoUrl = "https://github.com/aivanova2027-dotcom/ivanova_ai_prac"
 Set-Location ..
 git clone $repoUrl clean-test
-Set-Location .\clean-test\pr13
+Set-Location .\clean-test\individual-project-ai-faq-assistant
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
