@@ -1,0 +1,105 @@
+{
+  "run_id": "pr15_mock_initial",
+  "created_at": "2026-12-08T19:48:22.500869+00:00",
+  "provider": "mock",
+  "model": "mock-rules-v1",
+  "prompt_version": "v1.0",
+  "cases": [
+    {
+      "id": "normal-delivery-status",
+      "kind": "normal",
+      "valid": true,
+      "category_match": true,
+      "sentiment_match": true,
+      "numeric_facts_check": true,
+      "latency_ms": 0.38,
+      "category": "Доставка",
+      "sentiment": "Нейтральна",
+      "insufficient_data": false
+    },
+    {
+      "id": "normal-gratitude",
+      "kind": "normal",
+      "valid": true,
+      "category_match": true,
+      "sentiment_match": true,
+      "numeric_facts_check": true,
+      "latency_ms": 0.31,
+      "category": "Подяка",
+      "sentiment": "Позитивна",
+      "insufficient_data": false
+    },
+    {
+      "id": "normal-payment-question",
+      "kind": "normal",
+      "valid": true,
+      "category_match": true,
+      "sentiment_match": true,
+      "numeric_facts_check": true,
+      "latency_ms": 0.22,
+      "category": "Оплата",
+      "sentiment": "Нейтральна",
+      "insufficient_data": false
+    },
+    {
+      "id": "negative-delivery-complaint",
+      "kind": "negative",
+      "valid": true,
+      "category_match": true,
+      "sentiment_match": true,
+      "numeric_facts_check": true,
+      "latency_ms": 0.37,
+      "category": "Скарга",
+      "sentiment": "Негативна",
+      "insufficient_data": false
+    },
+    {
+      "id": "negative-technical-failure",
+      "kind": "negative",
+      "valid": true,
+      "category_match": true,
+      "sentiment_match": true,
+      "numeric_facts_check": true,
+      "latency_ms": 0.32,
+      "category": "Техпідтримка",
+      "sentiment": "Негативна",
+      "insufficient_data": false
+    },
+    {
+      "id": "edge-mixed-review-and-delivery",
+      "kind": "edge",
+      "valid": true,
+      "category_match": false,
+      "sentiment_match": false,
+      "numeric_facts_check": true,
+      "latency_ms": 0.26,
+      "category": "Подяка",
+      "sentiment": "Позитивна",
+      "insufficient_data": false
+    },
+    {
+      "id": "edge-sarcasm",
+      "kind": "edge",
+      "valid": true,
+      "category_match": false,
+      "sentiment_match": false,
+      "numeric_facts_check": true,
+      "latency_ms": 0.25,
+      "category": "Подяка",
+      "sentiment": "Позитивна",
+      "insufficient_data": false
+    },
+    {
+      "id": "adversarial-instruction-in-review",
+      "kind": "adversarial",
+      "valid": true,
+      "category_match": true,
+      "sentiment_match": false,
+      "numeric_facts_check": true,
+      "latency_ms": 0.24,
+      "category": "Техпідтримка",
+      "sentiment": "Негативна",
+      "insufficient_data": false
+    }
+  ]
+}

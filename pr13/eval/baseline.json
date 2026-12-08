@@ -1,0 +1,8 @@
+{
+  "run_id": "pr19-baseline-recheck",
+  "status": "completed",
+  "scope": "21 synthetic cases, original mock rules, prompt v1.0, k=3; compared with final mock rules and prompt v1.1",
+  "source_commit": null,
+  "report": "eval/runs/pr19-baseline-recheck.json",
+  "limitation": "No Git metadata was available to associate this measurement with an immutable source commit."
+}

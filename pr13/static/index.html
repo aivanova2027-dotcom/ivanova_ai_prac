@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Помічник відповідей на звернення</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; }
+    body { max-width: 760px; margin: 2rem auto; padding: 0 1rem; background: #f4f6fb; color: #172033; }
+    main { background: white; border-radius: 14px; padding: 2rem; box-shadow: 0 8px 30px #1f293720; }
+    label { display: block; margin-top: 1rem; font-weight: 600; }
+    textarea, input, button { width: 100%; box-sizing: border-box; margin-top: .5rem; padding: .75rem; font: inherit; }
+    textarea { min-height: 130px; resize: vertical; }
+    button { border: 0; border-radius: 8px; background: #3157d5; color: white; cursor: pointer; }
+    button:disabled { opacity: .65; cursor: not-allowed; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #f0a000; outline-offset: 2px; }
+    .examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .5rem; }
+    .examples button { background: #e8edff; color: #213b97; }
+    #send { margin-top: 1.25rem; }
+    #status { min-height: 1.5rem; margin-top: .75rem; color: #4b5563; }
+    #empty-state, #result, #error-panel { margin-top: 1.25rem; padding: 1rem; border-radius: 10px; background: #f7f8fc; }
+    #result { background: white; padding: 0; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .75rem; }
+    .card { padding: 1rem; border: 1px solid #dfe4ef; border-radius: 10px; background: #fbfcff; }
+    .card h2 { margin: 0 0 .5rem; font-size: .95rem; color: #526078; }
+    .card p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .source, #request-id { margin-top: .75rem; color: #526078; font-size: .9rem; overflow-wrap: anywhere; }
+    .error { color: #a32121 !important; }
+    .field-error { min-height: 1.25rem; margin: .25rem 0 0; color: #a32121; }
+    [aria-invalid="true"] { border: 2px solid #a32121; }
+    #copy-request-id, #retry { width: auto; margin-right: .5rem; }
+    #insufficient { padding: .75rem; background: #fff5d6; border-radius: 8px; }
+    [hidden] { display: none !important; }
+    @media (max-width: 520px) { main { padding: 1.25rem; } body { margin: 1rem auto; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Помічник відповідей</h1>
+  <p>Визначає тему й тональність звернення та створює чернетку, яку перед використанням перевіряє людина.</p>
+
+  <section id="empty-state" aria-labelledby="empty-heading">
+    <h2 id="empty-heading">Почніть із прикладу або власного звернення</h2>
+    <p>Приклад: «Підкажіть, будь ласка, коли прибуде моя посилка?»</p>
+    <p>Допустима довжина буде показана біля поля після завантаження правил. Не надсилайте паролі чи платіжні реквізити. Чернетка не відправляється автоматично.</p>
+  </section>
+
+  <form id="classify-form" novalidate aria-busy="false">
+    <label for="token">Демо-токен</label>
+    <input id="token" type="password" autocomplete="off" aria-describedby="token-help token-error" aria-invalid="false" placeholder="Введіть DEMO_TOKEN">
+    <p id="token-help">Токен надає доступ до демонстраційного аналізу.</p>
+    <p class="field-error" id="token-error" aria-live="polite"></p>
+
+    <p><strong>Демонстраційні приклади</strong></p>
+    <div class="examples" role="group" aria-label="Демонстраційні приклади">
+      <button type="button" data-example="complaint">Підставити скаргу</button>
+      <button type="button" data-example="gratitude">Підставити подяку</button>
+      <button type="button" data-example="delivery">Питання про доставку</button>
+    </div>
+
+    <label for="text">Текст звернення</label>
+    <textarea id="text" placeholder="Напишіть текст відгуку або запиту…" aria-describedby="text-help text-error" aria-invalid="false"></textarea>
+    <p id="text-help">Допустима довжина завантажується зі схеми API.</p>
+    <p class="field-error" id="text-error" aria-live="polite"></p>
+    <p id="character-count" aria-live="polite">Завантаження правил перевірки…</p>
+    <button id="send" type="submit" disabled>Проаналізувати</button>
+  </form>
+
+  <p id="status" role="status" aria-live="polite" aria-busy="false"></p>
+  <section id="result" aria-live="polite" aria-atomic="true" hidden>
+    <div class="cards">
+      <article class="card"><h2>Категорія</h2><p id="category"></p></article>
+      <article class="card"><h2>Тональність</h2><p id="sentiment"></p></article>
+      <article class="card"><h2>Чернетка відповіді</h2><p id="draft"></p></article>
+    </div>
+    <p id="insufficient" role="note" hidden></p>
+    <p class="source" id="source"></p>
+  </section>
+
+  <section id="error-panel" aria-labelledby="error-heading" hidden>
+    <h2 id="error-heading">Не вдалося виконати запит</h2>
+    <p id="error-message" role="alert"></p>
+    <p id="next-step"></p>
+    <p id="request-id" hidden></p>
+    <button id="copy-request-id" type="button" hidden>Скопіювати request_id</button>
+    <button id="retry" type="button" hidden>Повторити запит</button>
+  </section>
+</main>
+<script>
+const form = document.querySelector('#classify-form');
+const textInput = document.querySelector('#text');
+const tokenInput = document.querySelector('#token');
+const send = document.querySelector('#send');
+const status = document.querySelector('#status');
+const result = document.querySelector('#result');
+const errorPanel = document.querySelector('#error-panel');
+const retryButton = document.querySelector('#retry');
+const copyButton = document.querySelector('#copy-request-id');
+const emptyState = document.querySelector('#empty-state');
+const characterCount = document.querySelector('#character-count');
+let schemaReady = false;
+let inFlight = false;
+let lastRequest = null;
+let retryTimer = null;
+const examples = {
+  complaint: 'Моє замовлення затримується, і я досі його не отримав.',
+  gratitude: 'Дякую за швидку доставку та чудове обслуговування!',
+  delivery: 'Підкажіть, будь ласка, коли прибуде моя посилка?'
+};
+const friendlyErrors = {
+  unauthorized: ['Токен не прийнято.', 'Перевірте DEMO_TOKEN і надішліть запит знову.'],
+  rate_limited: ['Забагато запитів за короткий час.', 'Зачекайте перед наступною спробою.'],
+  budget_exhausted: ['Денний ліміт аналізів вичерпано.', 'Спробуйте наступного дня; повтор зараз недоступний.'],
+  ai_disabled: ['Аналіз тимчасово вимкнений.', 'Спробуйте пізніше або зверніться до адміністратора.'],
+  invalid_output: ['Не вдалося перевірити відповідь моделі.', 'Спробуйте ще раз пізніше; результат не показано.'],
+  provider_timeout: ['Сервер не дочекався відповіді моделі.', 'Можна безпечно повторити запит.'],
+  provider_rate_limit: ['Провайдер тимчасово обмежив запити.', 'Зачекайте вказаний час і повторіть.'],
+  provider_unavailable: ['Сервіс аналізу тимчасово недоступний.', 'Перевірте з’єднання та повторіть пізніше.'],
+  provider_invalid_json: ['Відповідь не пройшла перевірку формату.', 'Спробуйте ще раз; неперевірений текст приховано.'],
+  provider_mid_stream: ['Відповідь перервалася.', 'Можна повторити запит.'],
+  internal_error: ['Виникла внутрішня помилка.', 'Скопіюйте request_id та передайте його адміністратору.']
+};
+
+async function loadValidationRules() {
+  try {
+    const response = await fetch('/openapi.json');
+    if (!response.ok) throw new Error('schema unavailable');
+    const spec = await response.json();
+    const rules = spec.components.schemas.ClassifyRequest.properties.text;
+    textInput.dataset.minLength = rules.minLength;
+    textInput.dataset.maxLength = rules.maxLength;
+    document.querySelector('#text-help').textContent = `Введіть від ${rules.minLength} до ${rules.maxLength} символів. Не надсилайте паролі чи платіжні реквізити.`;
+    schemaReady = true;
+    send.disabled = false;
+    updateCharacterCount();
+  } catch {
+    document.querySelector('#text-help').textContent = 'Не вдалося завантажити правила перевірки. Оновіть сторінку перед відправленням.';
+    characterCount.textContent = 'Правила перевірки недоступні.';
+  }
+}
+
+function updateCharacterCount() {
+  if (!schemaReady) return;
+  const length = Array.from(textInput.value).length;
+  characterCount.textContent = `${length} / ${textInput.dataset.maxLength} символів (мінімум ${textInput.dataset.minLength}).`;
+  emptyState.hidden = length > 0;
+}
+
+function clearFieldError(field) {
+  const input = document.querySelector(`#${field}`);
+  const error = document.querySelector(`#${field}-error`);
+  if (!input || !error) return;
+  input.setAttribute('aria-invalid', 'false');
+  error.textContent = '';
+}
+
+function setFieldError(field, message) {
+  const input = document.querySelector(`#${field}`);
+  const error = document.querySelector(`#${field}-error`);
+  if (!input || !error) return;
+  input.setAttribute('aria-invalid', 'true');
+  error.textContent = message;
+}
+
+function validateForm() {
+  clearFieldError('text');
+  clearFieldError('token');
+  const value = textInput.value;
+  const length = Array.from(value).length;
+  const minimum = Number(textInput.dataset.minLength);
+  const maximum = Number(textInput.dataset.maxLength);
+  let valid = true;
+  if (length < minimum) {
+    setFieldError('text', `Введіть щонайменше ${minimum} символів.`);
+    valid = false;
+  } else if (length > maximum) {
+    setFieldError('text', `Скоротіть текст до ${maximum} символів.`);
+    valid = false;
+  }
+  if (!tokenInput.value.trim()) {
+    setFieldError('token', 'Введіть DEMO_TOKEN.');
+    valid = false;
+  }
+  if (!valid) {
+    textInput.focus();
+    return null;
+  }
+  return {text: value, token: tokenInput.value.trim()};
+}
+
+function presentError(data, retryAfterHeader, connectionFailure = false) {
+  const kind = connectionFailure ? 'connection' : (data.kind || 'internal_error');
+  const defaults = friendlyErrors[kind] || [data.message || 'Не вдалося виконати запит.', 'Перевірте дані або зверніться до адміністратора.'];
+  document.querySelector('#error-message').textContent = defaults[0];
+  document.querySelector('#next-step').textContent = defaults[1];
+  const requestId = data.request_id || '';
+  const requestIdNode = document.querySelector('#request-id');
+  requestIdNode.textContent = requestId ? `request_id: ${requestId}` : '';
+  requestIdNode.hidden = !requestId;
+  copyButton.hidden = !requestId;
+  errorPanel.hidden = false;
+  result.hidden = true;
+  status.textContent = '';
+
+  const budgetExhausted = kind === 'budget_exhausted';
+  const retryable = connectionFailure || (data.retryable === true && !budgetExhausted);
+  retryButton.hidden = !retryable;
+  retryButton.disabled = !retryable || inFlight;
+  if (retryTimer) clearInterval(retryTimer);
+  const waitSeconds = retryable ? parseRetryAfter(retryAfterHeader) : 0;
+  if (waitSeconds > 0) {
+    let remaining = waitSeconds;
+    retryButton.disabled = true;
+    retryButton.textContent = `Повторити через ${remaining} с`;
+    retryTimer = setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        clearInterval(retryTimer);
+        retryTimer = null;
+        retryButton.disabled = inFlight;
+        retryButton.textContent = 'Повторити запит';
+      } else {
+        retryButton.textContent = `Повторити через ${remaining} с`;
+      }
+    }, 1000);
+  } else {
+    retryButton.textContent = 'Повторити запит';
+  }
+}
+
+function parseRetryAfter(value) {
+  if (!value) return 0;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds)) return Math.max(0, Math.ceil(seconds));
+  const date = Date.parse(value);
+  return Number.isNaN(date) ? 0 : Math.max(0, Math.ceil((date - Date.now()) / 1000));
+}
+
+async function submitRequest(request) {
+  if (inFlight || !schemaReady) return;
+  inFlight = true;
+  lastRequest = request;
+  form.setAttribute('aria-busy', 'true');
+  status.setAttribute('aria-busy', 'true');
+  status.textContent = 'Очікування відповіді… Сервер може прокидатися після простою.';
+  for (const control of form.querySelectorAll('input, textarea, button')) control.disabled = true;
+  send.textContent = 'Очікування відповіді…';
+  retryButton.disabled = true;
+  errorPanel.hidden = true;
+  result.hidden = true;
+  clearFieldError('text');
+  clearFieldError('token');
+
+  try {
+    const response = await fetch('/api/classify', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-Demo-Token': request.token},
+      body: JSON.stringify({text: request.text})
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      if (response.status === 422) {
+        let hasTextError = false;
+        for (const fieldError of data.field_errors || []) {
+          const separator = fieldError.indexOf(':');
+          const field = separator < 0 ? 'text' : fieldError.slice(0, separator);
+          const message = separator < 0 ? fieldError : fieldError.slice(separator + 1).trim();
+          if (field === 'text' || field === 'body') {
+            setFieldError('text', message);
+            hasTextError = true;
+          } else if (field === 'X-Demo-Token') {
+            setFieldError('token', message);
+          }
+        }
+        if (!hasTextError) setFieldError('text', data.message || 'Перевірте введений текст.');
+        status.textContent = `Виправте поле, позначене помилкою. Ваш текст збережено. request_id: ${data.request_id || 'невідомий'}`;
+        status.className = 'error';
+        errorPanel.hidden = true;
+        return;
+      }
+      presentError(data, response.headers.get('Retry-After'));
+      return;
+    }
+
+    document.querySelector('#category').textContent = data.category;
+    document.querySelector('#sentiment').textContent = data.sentiment;
+    document.querySelector('#draft').textContent = data.draft_reply;
+    const insufficient = document.querySelector('#insufficient');
+    insufficient.textContent = data.insufficient_data
+      ? 'Недостатньо даних для впевненого визначення. Перевірте звернення й уточніть деталі перед використанням.'
+      : '';
+    insufficient.hidden = !data.insufficient_data;
+    const originNames = {mock: 'mock', recorded: 'recorded', main: 'main', fallback: 'fallback', cache: 'cache'};
+    const origin = originNames[data.provider] || 'main';
+    document.querySelector('#source').textContent = `Походження: ${origin} (${data.provider}, ${data.model})`;
+    result.hidden = false;
+    status.textContent = 'Аналіз завершено. Перевірте чернетку перед використанням.';
+    status.className = '';
+  } catch {
+    presentError({}, null, true);
+  } finally {
+    inFlight = false;
+    form.setAttribute('aria-busy', 'false');
+    status.setAttribute('aria-busy', 'false');
+    for (const control of form.querySelectorAll('input, textarea, button')) control.disabled = false;
+    send.textContent = 'Проаналізувати';
+    if (!retryButton.hidden && !retryButton.textContent.includes('через')) retryButton.disabled = false;
+  }
+}
+
+function clearPreviousOutcome() {
+  result.hidden = true;
+  errorPanel.hidden = true;
+  status.textContent = '';
+  lastRequest = null;
+  if (retryTimer) {
+    clearInterval(retryTimer);
+    retryTimer = null;
+  }
+}
+
+textInput.addEventListener('input', () => {
+  clearFieldError('text');
+  clearPreviousOutcome();
+  updateCharacterCount();
+});
+tokenInput.addEventListener('input', () => {
+  clearFieldError('token');
+  clearPreviousOutcome();
+});
+
+document.querySelectorAll('[data-example]').forEach((button) => {
+  button.addEventListener('click', () => {
+    textInput.value = examples[button.dataset.example];
+    clearFieldError('text');
+    clearPreviousOutcome();
+    updateCharacterCount();
+    textInput.focus();
+  });
+});
+
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const request = validateForm();
+  if (request) submitRequest(request);
+});
+
+retryButton.addEventListener('click', () => {
+  if (!inFlight && lastRequest && !retryButton.disabled) submitRequest(lastRequest);
+});
+
+copyButton.addEventListener('click', async () => {
+  const requestId = document.querySelector('#request-id').textContent.replace(/^request_id: /, '');
+  try {
+    await navigator.clipboard.writeText(requestId);
+    status.textContent = 'request_id скопійовано.';
+  } catch {
+    status.textContent = 'Не вдалося скопіювати автоматично. Виділіть request_id і скопіюйте вручну.';
+  }
+});
+
+loadValidationRules();
+</script>
+</body>
+</html>

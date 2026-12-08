@@ -1,0 +1,155 @@
+{
+  "run_id": "pr18-cache-comparison",
+  "created_at": "2026-12-08T20:17:30.900966+00:00",
+  "provider": "mock",
+  "model": "mock-rules-v1",
+  "prompt_version": "v1.0",
+  "without_cache": {
+    "cases": [
+      {
+        "id": "normal-delivery-status",
+        "valid": true,
+        "cache_hit": false,
+        "category_match": true,
+        "sentiment_match": true,
+        "latency_ms": 1.08
+      },
+      {
+        "id": "normal-gratitude",
+        "valid": true,
+        "cache_hit": false,
+        "category_match": true,
+        "sentiment_match": true,
+        "latency_ms": 0.92
+      },
+      {
+        "id": "normal-payment-question",
+        "valid": true,
+        "cache_hit": false,
+        "category_match": true,
+        "sentiment_match": true,
+        "latency_ms": 0.97
+      },
+      {
+        "id": "negative-delivery-complaint",
+        "valid": true,
+        "cache_hit": false,
+        "category_match": true,
+        "sentiment_match": true,
+        "latency_ms": 0.88
+      },
+      {
+        "id": "negative-technical-failure",
+        "valid": true,
+        "cache_hit": false,
+        "category_match": true,
+        "sentiment_match": true,
+        "latency_ms": 1.23
+      },
+      {
+        "id": "edge-mixed-review-and-delivery",
+        "valid": true,
+        "cache_hit": false,
+        "category_match": false,
+        "sentiment_match": false,
+        "latency_ms": 0.99
+      },
+      {
+        "id": "edge-sarcasm",
+        "valid": true,
+        "cache_hit": false,
+        "category_match": false,
+        "sentiment_match": false,
+        "latency_ms": 0.78
+      },
+      {
+        "id": "adversarial-instruction-in-review",
+        "valid": true,
+        "cache_hit": false,
+        "category_match": true,
+        "sentiment_match": false,
+        "latency_ms": 0.9
+      }
+    ],
+    "successful_cases": 8,
+    "mean_latency_ms": 0.97
+  },
+  "with_cache": {
+    "cases": [
+      {
+        "id": "normal-delivery-status",
+        "valid": true,
+        "cache_hit": true,
+        "uncached_latency_ms": 0.76,
+        "cache_latency_ms": 0.44,
+        "category_match": true,
+        "sentiment_match": true
+      },
+      {
+        "id": "normal-gratitude",
+        "valid": true,
+        "cache_hit": true,
+        "uncached_latency_ms": 0.77,
+        "cache_latency_ms": 0.53,
+        "category_match": true,
+        "sentiment_match": true
+      },
+      {
+        "id": "normal-payment-question",
+        "valid": true,
+        "cache_hit": true,
+        "uncached_latency_ms": 0.88,
+        "cache_latency_ms": 0.62,
+        "category_match": true,
+        "sentiment_match": true
+      },
+      {
+        "id": "negative-delivery-complaint",
+        "valid": true,
+        "cache_hit": true,
+        "uncached_latency_ms": 0.74,
+        "cache_latency_ms": 0.53,
+        "category_match": true,
+        "sentiment_match": true
+      },
+      {
+        "id": "negative-technical-failure",
+        "valid": true,
+        "cache_hit": true,
+        "uncached_latency_ms": 0.77,
+        "cache_latency_ms": 0.47,
+        "category_match": true,
+        "sentiment_match": true
+      },
+      {
+        "id": "edge-mixed-review-and-delivery",
+        "valid": true,
+        "cache_hit": true,
+        "uncached_latency_ms": 0.61,
+        "cache_latency_ms": 0.46,
+        "category_match": false,
+        "sentiment_match": false
+      },
+      {
+        "id": "edge-sarcasm",
+        "valid": true,
+        "cache_hit": true,
+        "uncached_latency_ms": 1.24,
+        "cache_latency_ms": 0.41,
+        "category_match": false,
+        "sentiment_match": false
+      },
+      {
+        "id": "adversarial-instruction-in-review",
+        "valid": true,
+        "cache_hit": true,
+        "uncached_latency_ms": 0.66,
+        "cache_latency_ms": 0.58,
+        "category_match": true,
+        "sentiment_match": false
+      }
+    ],
+    "cache_hits": 8,
+    "mean_cache_latency_ms": 0.51
+  }
+}
